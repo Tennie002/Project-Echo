@@ -230,3 +230,11 @@ We have organized the repository to streamline collaboration and ease of access:
 *This README document provides an overview of Project Echo, an academic initiative at Deakin University during Trimester 1 of 2024. It outlines the project's goals, structure, evaluation criteria, support mechanisms, and feedback processes.*
 
 
+---
+### CI Pipeline Test
+Trigger note to exercise OIDC GitHub Actions build/deploy after fork slug + WIF update.
+
+Timestamp: 2025-09-25T00:00Z (update commits will refresh this line if needed).
+Change Summary: Non-functional documentation tweak to trigger CI.
+
+

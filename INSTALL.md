@@ -105,3 +105,24 @@ import project_echo
 model = echo.load_model("base")
 result = model.predict("audio.mp3")
 ```
+
+## Deploying on GKE with GPUs (summary)
+
+This project can run in Google Kubernetes Engine (GKE) with NVIDIA GPUs. High level steps we used:
+
+- Create a regional GKE cluster in a GPU-capable region (we used australia-southeast1) and add a GPU node pool (e.g., T4, n1-standard-4) with autoscaling.
+- Install NVIDIA components in-cluster:
+    - NVIDIA device plugin:
+        - Apply DaemonSet: https://raw.githubusercontent.com/NVIDIA/k8s-device-plugin/v0.16.2/deployments/static/nvidia-device-plugin.yml
+    - NVIDIA drivers for Container-Optimized OS (COS) nodes:
+        - Apply DaemonSet (preloaded variant): use a COS GPU installer manifest compatible with your GKE version. Example used in this repo: `infra/k8s/gpu/nvidia-driver-installer-cos.yaml`.
+- Schedule a small GPU test job to trigger autoscaling and validate drivers with `nvidia-smi`.
+
+Quick smoke test
+- After installing the device plugin and driver installer, apply the manifest at `infra/k8s/gpu/gpu-smoke-job.yaml`.
+- Check Job logs for a successful `nvidia-smi` output.
+
+Notes
+- GKE server version we validated: v1.33.x (standard channel). GPU node pool image type: COS_CONTAINERD.
+- Some GCP billing tiers (Free Tier) do not allow provisioning non-TPU accelerators. If scale-up events show messages like “Your billing account is currently in the free tier where non-TPU accelerators are not available,” upgrade the billing account to proceed. See: https://cloud.google.com/free/docs/gcp-free-tier#how-to-upgrade
+

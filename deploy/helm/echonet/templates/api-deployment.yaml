@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.securityContextDefaults.runAsNonRoot }}
+        runAsUser: {{ .Values.securityContextDefaults.runAsUser }}
+      containers:
+        - name: api
+          image: "{{ if .Values.api.image }}{{ .Values.api.image }}{{ else }}{{ .Values.image.registry }}/api:{{ .Values.image.tag }}{{ end }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: {{ .Values.securityContextDefaults.allowPrivilegeEscalation }}
+            readOnlyRootFilesystem: {{ .Values.securityContextDefaults.readOnlyRootFilesystem }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.api.mongoUriSecret }}
+          ports:
+            - containerPort: {{ .Values.api.port }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.api.port }}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.api.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+{{- toYaml .Values.api.resources | nindent 12 }}

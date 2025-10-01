@@ -1,0 +1,35 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "install-deps-and-run-tests",
+			"type": "shell",
+			"command": "python -m pip install -r requirements.txt && pytest -q",
+			"isBackground": false,
+			"problemMatcher": [
+				"$eslint-stylish"
+			],
+			"group": "build"
+		},
+		{
+			"label": "install-deps-and-run-tests-2",
+			"type": "shell",
+			"command": "python -m pip install -r requirements.txt && pytest -q",
+			"isBackground": false,
+			"problemMatcher": [
+				"$eslint-stylish"
+			],
+			"group": "build"
+		},
+		{
+			"label": "run-pytests-light",
+			"type": "shell",
+			"command": "pytest -q",
+			"isBackground": false,
+			"problemMatcher": [
+				"$eslint-stylish"
+			],
+			"group": "build"
+		}
+	]
+}

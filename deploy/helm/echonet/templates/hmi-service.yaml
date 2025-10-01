@@ -1,0 +1,16 @@
+{{- if .Values.hmi.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: hmi
+  labels:
+    app: hmi
+spec:
+  selector:
+    app: hmi
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http
+  type: {{ .Values.hmi.service.type | default "ClusterIP" }}
+{{- end }}

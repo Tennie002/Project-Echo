@@ -1,0 +1,132 @@
+image:
+  registry: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet
+  tag: latest
+api:
+  image: "" # fully-qualified image (set via --set api.image=...) overrides registry/tag combo
+  port: 8000
+  replicas: 2
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  mongoUriSecret: api-mongo-uri
+engine:
+  image: engine
+  tag: latest
+  replicas: 1
+  enabled: false
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 1
+      memory: 1Gi
+modelServer:
+  image: model-server
+  tag: latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 1
+      memory: 2Gi
+  readiness:
+    modelName: echo_model
+  enabled: true
+model:
+  bucket: "" # e.g. echo-models-bucket (gs:// prefix omitted). Leave blank to skip model init.
+  models: [] # list of objects: [{ name: mymodel }, { name: other }]
+  # When empty, model config & init container loops render safely no-op.
+hmi:
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/hmi:latest
+  replicas: 2
+  enabled: false
+  service:
+    type: ClusterIP # change to LoadBalancer to expose publicly
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+  host: app.echonet.example.com
+mqtt:
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/mqtt:latest
+  replicas: 1
+  enabled: false
+  service:
+    type: ClusterIP # change to LoadBalancer if external clients connect
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+simulator:
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/simulator:latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  enabled: true
+monitoring:
+  enabled: false # set true only if Prometheus Operator CRDs installed
+  labels:
+    release: prometheus-stack
+  scrapeInterval: 30s
+  alerting:
+    enabled: true
+networkPolicies:
+  enabled: true
+ingress:
+  enabled: false
+  className: gce
+  apiHost: api.echonet.example.com
+  hmiHost: app.echonet.example.com
+  ingressNamespaceLabelForIngress: ingress-nginx # adjust if using different ingress controller namespace
+observability:
+  enabled: false # enable after installing kube-prometheus-stack
+  prometheus:
+    serviceMonitor: true
+    scrapeInterval: 30s
+    labels: {}
+alerts:
+  enabled: false # depends on PrometheusRule CRD
+  severityLabel: severity
+  route:
+    team: echonet
+crds:
+  prometheusOperatorInstalled: false
+pdb:
+  enabled: true
+  minAvailable:
+    api: 1
+    engine: 1
+    modelServer: 1
+    hmi: 1
+    mqtt: 1
+    simulator: 0
+securityContextDefaults:
+  runAsNonRoot: true
+  runAsUser: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+imagePullPolicy: Always
+autoscaling:
+  enabled: false
+  api:
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70

@@ -1,0 +1,21 @@
+# Root-level docker ignore
+.git
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.DS_Store
+.env
+.env.*
+venv/
+.dist/
+build/
+.eggs/
+.coverage
+htmlcov/
+pytest_cache/
+.cache/
+*.log
+mlruns/
+**/.ipynb_checkpoints

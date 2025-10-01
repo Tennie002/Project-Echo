@@ -1,0 +1,104 @@
+image:
+  registry: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet
+  tag: latest
+api:
+  image: ""
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+  mongoUriSecret: api-mongo-uri
+engine:
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/engine:latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+modelServer:
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/model-server:latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  readiness:
+    modelName: echo_model
+model:
+  bucket: echonet-models-stg
+  models:
+    - name: echo_model
+      path: echo_model/1
+    - name: weather_model
+      path: weather_model/1
+hmi:
+  image: ""
+  enabled: true
+  replicas: 1
+  service:
+    type: LoadBalancer
+  host: app-stg.echonet.example.com
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 200m
+      memory: 192Mi
+mqtt:
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/mqtt:latest
+  replicas: 1
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 100m
+      memory: 96Mi
+simulator:
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/simulator:latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      cpu: 100m
+      memory: 192Mi
+  enabled: true
+imagePullPolicy: Always
+securityContextDefaults:
+  runAsNonRoot: true
+  runAsUser: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+observability:
+  enabled: true
+  prometheus:
+    serviceMonitor: true
+    scrapeInterval: 30s
+alerts:
+  enabled: true
+pdb:
+  enabled: true
+  minAvailable:
+    api: 1
+    engine: 1
+    modelServer: 1
+    hmi: 1
+    mqtt: 1
+    simulator: 0
+autoscaling:
+  enabled: false
