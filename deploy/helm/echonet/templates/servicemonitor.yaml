@@ -1,0 +1,40 @@
+{{- if and .Values.observability.enabled .Values.observability.prometheus.serviceMonitor }}
+{{- $labels := .Values.observability.prometheus.labels | default dict }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: api-sm
+  labels:
+    app: api
+{{- range $k, $v := $labels }}
+    {{ $k }}: {{ $v | quote }}
+{{- end }}
+spec:
+  selector:
+    matchLabels:
+      app: api
+  endpoints:
+    - port: http # assumes Service has named port 'http'
+      interval: {{ .Values.observability.prometheus.scrapeInterval | default "30s" }}
+      path: /metrics
+---
+{{- if .Values.modelServer.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: model-server-sm
+  labels:
+    app: model-server
+{{- range $k, $v := $labels }}
+    {{ $k }}: {{ $v | quote }}
+{{- end }}
+spec:
+  selector:
+    matchLabels:
+      app: model-server
+  endpoints:
+    - port: http
+      interval: {{ .Values.observability.prometheus.scrapeInterval | default "30s" }}
+      path: /metrics
+{{- end }}
+{{- end }}

@@ -15,9 +15,16 @@ spec:
       labels:
         app: simulator
     spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.securityContextDefaults.runAsNonRoot }}
+        runAsUser: {{ .Values.securityContextDefaults.runAsUser }}
       containers:
         - name: simulator
           image: {{ .Values.simulator.image }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: {{ .Values.securityContextDefaults.allowPrivilegeEscalation }}
+            readOnlyRootFilesystem: {{ .Values.securityContextDefaults.readOnlyRootFilesystem }}
           args: ["python","system_manager.py"]
           resources:
 {{- toYaml .Values.simulator.resources | nindent 12 }}

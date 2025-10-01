@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gpu-smoke-test
+  namespace: kube-system
+  labels:
+    app: gpu-smoke-test
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: gpu-smoke-test
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - key: "gpu"
+          operator: "Equal"
+          value: "true"
+          effect: "NoSchedule"
+      containers:
+        - name: cuda
+          # Use a lightweight CUDA image with CLI tools
+          image: nvidia/cuda:12.2.0-base-ubuntu22.04
+          command: ["bash","-lc","nvidia-smi && echo 'OK'",]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+      # Notes:
+      # - Requires NVIDIA device plugin DaemonSet installed in cluster
+      #   https://raw.githubusercontent.com/NVIDIA/k8s-device-plugin/v0.16.2/deployments/static/nvidia-device-plugin.yml
+      # - On GKE COS nodes, ensure NVIDIA driver installer DaemonSet is applied
+      #   See: infra/k8s/gpu/nvidia-driver-installer-cos.yaml
+      # - If autoscaler scale-up fails with free-tier error for accelerators,
+      #   upgrade billing tier to allow non-TPU accelerators.

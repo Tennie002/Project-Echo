@@ -1,5 +1,5 @@
 image:
-  registry: us-central1-docker.pkg.dev/echonet-prod/echonet
+  registry: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet
   tag: latest
 api:
   replicas: 3
@@ -12,7 +12,7 @@ api:
       memory: 768Mi
   mongoUriSecret: api-mongo-uri
 engine:
-  image: us-central1-docker.pkg.dev/echonet-prod/echonet/engine:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/engine:latest
   replicas: 2
   resources:
     requests:
@@ -22,7 +22,7 @@ engine:
       cpu: 1500m
       memory: 2Gi
 modelServer:
-  image: us-central1-docker.pkg.dev/echonet-prod/echonet/model-server:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/model-server:latest
   replicas: 2
   resources:
     requests:
@@ -34,14 +34,14 @@ modelServer:
   readiness:
     modelName: echo_model
 model:
-  bucket: echonet-models-prod
+  bucket: tennie-echo-models-prod
   models:
     - name: echo_model
       path: echo_model/1
     - name: weather_model
       path: weather_model/1
 hmi:
-  image: us-central1-docker.pkg.dev/echonet-prod/echonet/hmi:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/hmi:latest
   replicas: 3
   host: app.echonet.example.com
   resources:
@@ -52,7 +52,7 @@ hmi:
       cpu: 400m
       memory: 384Mi
 mqtt:
-  image: us-central1-docker.pkg.dev/echonet-prod/echonet/mqtt:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/mqtt:latest
   replicas: 2
   service:
     type: ClusterIP
@@ -64,7 +64,7 @@ mqtt:
       cpu: 250m
       memory: 160Mi
 simulator:
-  image: us-central1-docker.pkg.dev/echonet-prod/echonet/simulator:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/simulator:latest
   replicas: 2
   resources:
     requests:
@@ -74,3 +74,31 @@ simulator:
       cpu: 250m
       memory: 256Mi
   enabled: true
+imagePullPolicy: Always
+securityContextDefaults:
+  runAsNonRoot: true
+  runAsUser: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+observability:
+  enabled: true
+  prometheus:
+    serviceMonitor: true
+    scrapeInterval: 30s
+alerts:
+  enabled: true
+pdb:
+  enabled: true
+  minAvailable:
+    api: 2
+    engine: 1
+    modelServer: 1
+    hmi: 2
+    mqtt: 1
+    simulator: 0
+autoscaling:
+  enabled: true
+  api:
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70

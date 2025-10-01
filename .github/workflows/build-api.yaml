@@ -1,0 +1,48 @@
+name: build-api
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "src/Components/Api/**"
+      - "src/Components/Api/Dockerfile"
+      - ".github/workflows/build-api.yaml"
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      AR_REGION: australia-southeast2
+      REPO_PATH: echonet
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Auth to GCP (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SA_EMAIL }}
+
+      - name: Configure Docker auth for Artifact Registry
+        run: gcloud auth configure-docker $AR_REGION-docker.pkg.dev -q
+
+      - name: Build & push API image
+        run: |
+          IMAGE="$AR_REGION-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/$REPO_PATH/api"
+          TAG=${GITHUB_SHA::7}
+          docker build -t $IMAGE:$TAG -t $IMAGE:latest src/Components/Api
+          docker push $IMAGE:$TAG
+          docker push $IMAGE:latest
+
+      - name: Trivy scan api (non-blocking)
+        uses: aquasecurity/trivy-action@0.20.0
+        with:
+          image-ref: ${{ env.AR_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/${{ env.REPO_PATH }}/api:latest
+          severity: CRITICAL,HIGH
+          exit-code: '0'

@@ -1,9 +1,8 @@
 image:
-  registry: australia-southeast2-docker.pkg.dev/sit-23t1-project-echo-25288b9/echonet
+  registry: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet
   tag: latest
 api:
-  image: australia-southeast2-docker.pkg.dev/sit-23t1-project-echo-25288b9/echonet/api:latest
-
+  image: ""
   replicas: 1
   resources:
     requests:
@@ -14,7 +13,7 @@ api:
       memory: 256Mi
   mongoUriSecret: api-mongo-uri
 engine:
-  image: australia-southeast2-docker.pkg.dev/sit-23t1-project-echo-25288b9/echonet/engine:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/engine:latest
   replicas: 1
   resources:
     requests:
@@ -24,7 +23,7 @@ engine:
       cpu: 500m
       memory: 512Mi
 modelServer:
-  image: australia-southeast2-docker.pkg.dev/sit-23t1-project-echo-25288b9/echonet/model-server:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/model-server:latest
   replicas: 1
   resources:
     requests:
@@ -43,8 +42,11 @@ model:
     - name: weather_model
       path: weather_model/1
 hmi:
-  image: australia-southeast2-docker.pkg.dev/sit-23t1-project-echo-25288b9/echonet/hmi:latest
+  image: ""
+  enabled: true
   replicas: 1
+  service:
+    type: LoadBalancer
   host: app-stg.echonet.example.com
   resources:
     requests:
@@ -54,7 +56,7 @@ hmi:
       cpu: 200m
       memory: 192Mi
 mqtt:
-  image: australia-southeast2-docker.pkg.dev/sit-23t1-project-echo-25288b9/echonet/mqtt:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/mqtt:latest
   replicas: 1
   service:
     type: ClusterIP
@@ -66,7 +68,7 @@ mqtt:
       cpu: 100m
       memory: 96Mi
 simulator:
-  image: australia-southeast2-docker.pkg.dev/sit-23t1-project-echo-25288b9/echonet/simulator:latest
+  image: australia-southeast2-docker.pkg.dev/tennie-projectecho-demo/echonet/simulator:latest
   replicas: 1
   resources:
     requests:
@@ -76,3 +78,27 @@ simulator:
       cpu: 100m
       memory: 192Mi
   enabled: true
+imagePullPolicy: Always
+securityContextDefaults:
+  runAsNonRoot: true
+  runAsUser: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+observability:
+  enabled: true
+  prometheus:
+    serviceMonitor: true
+    scrapeInterval: 30s
+alerts:
+  enabled: true
+pdb:
+  enabled: true
+  minAvailable:
+    api: 1
+    engine: 1
+    modelServer: 1
+    hmi: 1
+    mqtt: 1
+    simulator: 0
+autoscaling:
+  enabled: false

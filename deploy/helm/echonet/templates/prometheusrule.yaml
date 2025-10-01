@@ -1,0 +1,41 @@
+{{- if and .Values.alerts.enabled .Values.observability.enabled .Values.crds.prometheusOperatorInstalled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: echonet-base-alerts
+  labels:
+    role: alert-rules
+spec:
+  groups:
+    - name: availability.rules
+      rules:
+        - alert: APIPodDown
+          expr: kube_deployment_status_replicas_available{deployment="api"} < 1
+          for: 2m
+          labels:
+            {{ .Values.alerts.severityLabel }}: critical
+            service: api
+            team: {{ .Values.alerts.route.team | default "echonet" }}
+          annotations:
+            summary: API has no available pods
+            description: All API pods are down for over 2 minutes.
+        - alert: ModelServerUnavailable
+          expr: kube_deployment_status_replicas_available{deployment="model-server"} < 1
+          for: 5m
+          labels:
+            {{ .Values.alerts.severityLabel }}: warning
+            service: model-server
+            team: {{ .Values.alerts.route.team | default "echonet" }}
+          annotations:
+            summary: Model server unavailable
+            description: Model server has zero available pods for 5 minutes.
+        - alert: HighPodRestarts
+          expr: increase(kube_pod_container_status_restarts_total[10m]) > 5
+          for: 5m
+          labels:
+            {{ .Values.alerts.severityLabel }}: warning
+            team: {{ .Values.alerts.route.team | default "echonet" }}
+          annotations:
+            summary: High container restarts
+            description: Some pod containers have restarted more than 5 times in the last 10 minutes.
+{{- end }}

@@ -1,0 +1,121 @@
+name: reusable-build-component
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        required: true
+        type: string
+      contextPath:
+        required: true
+        type: string
+      dockerfile:
+        required: false
+        type: string
+      imageName:
+        required: true
+        type: string
+      repoPath:
+        required: true
+        type: string
+      region:
+        required: false
+        type: string
+        default: australia-southeast2
+    secrets:
+      GCP_WIF_PROVIDER:
+        required: false
+      GCP_SA_EMAIL:
+        required: false
+      GCP_CREDENTIALS:
+        required: false
+      GCP_PROJECT:
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      REGION: ${{ inputs.region }}
+      IMAGE_NAME: ${{ inputs.imageName }}
+      REPO_PATH: ${{ inputs.repoPath }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect act local run
+        id: act
+        run: |
+          if [ "${ACT}" = "true" ]; then echo "local_act=true" >> $GITHUB_OUTPUT; else echo "local_act=false" >> $GITHUB_OUTPUT; fi
+
+      - name: Set up QEMU (multi-arch)
+        if: steps.act.outputs.local_act == 'false'
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        if: steps.act.outputs.local_act == 'false'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Select auth method (WIF vs JSON)
+        id: authmethod
+        shell: bash
+        run: |
+          if [ -n "${{ secrets.GCP_WIF_PROVIDER }}" ] && [ -n "${{ secrets.GCP_SA_EMAIL }}" ]; then
+            echo "method=wif" >> $GITHUB_OUTPUT
+          elif [ -n "${{ secrets.GCP_CREDENTIALS }}" ]; then
+            echo "method=creds" >> $GITHUB_OUTPUT
+          else
+            echo "No GCP auth secrets provided; assuming local/act run";
+            echo "method=none" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Auth to GCP (WIF)
+        if: steps.authmethod.outputs.method == 'wif'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SA_EMAIL }}
+
+      - name: Auth to GCP (Credentials JSON)
+        if: steps.authmethod.outputs.method == 'creds'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+
+      - name: Configure Docker auth
+        if: steps.act.outputs.local_act == 'false' && steps.authmethod.outputs.method != 'none'
+        run: gcloud auth configure-docker $REGION-docker.pkg.dev -q
+
+      - name: Compute short SHA
+        id: vars
+        run: echo "sha_short=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+
+      - name: Build & (optionally) push image
+        id: buildpush
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ inputs.contextPath }}
+          file: ${{ inputs.dockerfile || format('{0}/Dockerfile', inputs.contextPath) }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.act.outputs.local_act == 'false' && steps.authmethod.outputs.method != 'none' }}
+          tags: |
+            ${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/${{ env.REPO_PATH }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.sha_short }}
+            ${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/${{ env.REPO_PATH }}/${{ env.IMAGE_NAME }}:latest
+
+      - name: Trivy scan (skip in act or no push)
+        if: steps.act.outputs.local_act == 'false' && steps.authmethod.outputs.method != 'none'
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/${{ env.REPO_PATH }}/${{ env.IMAGE_NAME }}:latest
+          exit-code: '0'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Summary
+        run: |
+          echo "Component: ${{ inputs.component }}" >> $GITHUB_STEP_SUMMARY
+          echo "Image: ${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/${{ env.REPO_PATH }}/${{ env.IMAGE_NAME }}" >> $GITHUB_STEP_SUMMARY
+          echo "Short SHA: ${{ steps.vars.outputs.sha_short }}" >> $GITHUB_STEP_SUMMARY
+          echo "Auth method: ${{ steps.authmethod.outputs.method }}" >> $GITHUB_STEP_SUMMARY

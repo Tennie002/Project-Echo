@@ -1,3 +1,4 @@
+{{- if .Values.engine.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,6 +15,9 @@ spec:
       labels:
         app: engine
     spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.securityContextDefaults.runAsNonRoot }}
+        runAsUser: {{ .Values.securityContextDefaults.runAsUser }}
       tolerations:
         - key: "gpu"
           operator: "Equal"
@@ -22,6 +26,10 @@ spec:
       containers:
         - name: engine
           image: "{{ .Values.engine.image }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: {{ .Values.securityContextDefaults.allowPrivilegeEscalation }}
+            readOnlyRootFilesystem: {{ .Values.securityContextDefaults.readOnlyRootFilesystem }}
           env:
             - name: MODEL_SERVER_HOST
               value: model-server
@@ -38,3 +46,4 @@ spec:
             periodSeconds: 30
           resources:
 {{- toYaml .Values.engine.resources | nindent 12 }}
+{{- end }}

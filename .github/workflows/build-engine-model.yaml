@@ -14,7 +14,7 @@ jobs:
       packages: write
       id-token: write
     env:
-      REGION: us-central1
+      REGION: australia-southeast2
       REPO_PATH: echonet
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
           if [ -f src/Components/Engine/model-server.Dockerfile ]; then \
             IMAGE_MODEL="$REGION-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/$REPO_PATH/model-server"; \
             GIT_SHA=${GITHUB_SHA::7}; \
-            docker build -f src/Components/Engine/            "finalizers": ["kubernetes"]Dockerfile -t $IMAGE_MODEL:$GIT_SHA -t $IMAGE_MODEL:latest src/Components/Engine; \
+            docker build -f src/Components/Engine/model-server.Dockerfile -t $IMAGE_MODEL:$GIT_SHA -t $IMAGE_MODEL:latest src/Components/Engine; \
             docker push $IMAGE_MODEL:$GIT_SHA; \
             docker push $IMAGE_MODEL:latest; \
           else echo "No model-server.Dockerfile present"; fi

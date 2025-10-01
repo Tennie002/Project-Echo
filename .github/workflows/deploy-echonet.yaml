@@ -25,7 +25,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      REGION: us-central1
+      REGION: australia-southeast2
       CLUSTER_NAME: echonet-gke
       RELEASE: echonet
       PROJECT_ID: ${{ secrets.GCP_PROJECT }}

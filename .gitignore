@@ -30,3 +30,12 @@ secrets/
 **/engine-env.yaml
 **/api-env.yaml
 **/hmi-env.yaml
+# Terraform
+infra/terraform/.terraform/
+infra/terraform-identity/.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+**/plan.out
+**/tfplan
+**/.terraform.lock.hcl

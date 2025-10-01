@@ -1,12 +1,13 @@
+{{- if .Values.ingress.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: echonet-ingress
   annotations:
-    kubernetes.io/ingress.class: "gce" # adjust for your ingress controller
+    kubernetes.io/ingress.class: {{ .Values.ingress.className | quote }}
 spec:
   rules:
-    - host: api.echonet.example.com
+    - host: {{ .Values.ingress.apiHost | default "api.echonet.example.com" | quote }}
       http:
         paths:
           - path: /
@@ -16,7 +17,7 @@ spec:
                 name: api
                 port:
                   number: 80
-    - host: {{ .Values.hmi.host }}
+    - host: {{ .Values.ingress.hmiHost | default .Values.hmi.host | quote }}
       http:
         paths:
           - path: /
@@ -26,3 +27,4 @@ spec:
                 name: hmi
                 port:
                   number: 8080
+{{- end }}

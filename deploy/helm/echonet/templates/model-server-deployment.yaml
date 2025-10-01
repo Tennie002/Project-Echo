@@ -1,3 +1,4 @@
+{{- if .Values.modelServer.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,12 +15,16 @@ spec:
       labels:
         app: model-server
     spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.securityContextDefaults.runAsNonRoot }}
+        runAsUser: {{ .Values.securityContextDefaults.runAsUser }}
       serviceAccountName: model-server-sa
       tolerations:
         - key: "gpu"
           operator: "Equal"
           value: "true"
           effect: "NoSchedule"
+{{- if and .Values.model.bucket (gt (len .Values.model.models) 0) }}
       initContainers:
         - name: fetch-models
           image: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
@@ -32,9 +37,14 @@ spec:
           volumeMounts:
             - name: models
               mountPath: /models
+{{- end }}
       containers:
         - name: tf-serving
           image: "{{ .Values.modelServer.image }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: {{ .Values.securityContextDefaults.allowPrivilegeEscalation }}
+            readOnlyRootFilesystem: {{ .Values.securityContextDefaults.readOnlyRootFilesystem }}
           args:
             - "--model_config_file=/models/models.config"
             - "--allow_version_labels_for_unavailable_models=true"
@@ -66,3 +76,4 @@ spec:
             name: model-config
         - name: models
           emptyDir: {}
+{{- end }}

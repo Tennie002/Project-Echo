@@ -14,24 +14,31 @@ spec:
       labels:
         app: api
     spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.securityContextDefaults.runAsNonRoot }}
+        runAsUser: {{ .Values.securityContextDefaults.runAsUser }}
       containers:
         - name: api
-          image: "{{ .Values.api.image }}"
+          image: "{{ if .Values.api.image }}{{ .Values.api.image }}{{ else }}{{ .Values.image.registry }}/api:{{ .Values.image.tag }}{{ end }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: {{ .Values.securityContextDefaults.allowPrivilegeEscalation }}
+            readOnlyRootFilesystem: {{ .Values.securityContextDefaults.readOnlyRootFilesystem }}
           envFrom:
             - secretRef:
-                name: mongo-credentials
+                name: {{ .Values.api.mongoUriSecret }}
           ports:
-            - containerPort: 9000
+            - containerPort: {{ .Values.api.port }}
           livenessProbe:
             httpGet:
               path: /health
-              port: 9000
+              port: {{ .Values.api.port }}
             initialDelaySeconds: 15
             periodSeconds: 20
           readinessProbe:
             httpGet:
               path: /health
-              port: 9000
+              port: {{ .Values.api.port }}
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:

@@ -1,0 +1,22 @@
+{{- if and .Values.pdb.enabled .Values.pdb.minAvailable }}
+{{- $mins := .Values.pdb.minAvailable }}
+{{- /* List of components with their enable flags (default true) */}}
+{{- $components := dict "api" true "engine" true "modelServer" .Values.modelServer.enabled "hmi" true "mqtt" true "simulator" .Values.simulator.enabled }}
+{{- range $name, $enabled := $components }}
+{{- $min := index $mins $name }}
+{{- if and $enabled (ne (toString $min) "") }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ printf "%s-pdb" (lower $name) }}
+  labels:
+    app: {{ lower $name }}
+spec:
+  minAvailable: {{ $min }}
+  selector:
+    matchLabels:
+      app: {{ if eq $name "modelServer" }}model-server{{ else if eq $name "api" }}api{{ else if eq $name "engine" }}engine{{ else if eq $name "hmi" }}hmi{{ else if eq $name "mqtt" }}mqtt{{ else if eq $name "simulator" }}simulator{{ end }}
+---
+{{- end }}
+{{- end }}
+{{- end }}
